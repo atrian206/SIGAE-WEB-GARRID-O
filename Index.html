@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIGAE WEB — Sistema Inteligente de Gerenciamento de Atendimentos de Emergência</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>SIGAE WEB</h1>
+        <p>Atendimentos de Emergência</p>
+      </div>
+
+      <nav class="menu">
+        <button class="nav-btn active" data-tab="painel" onclick="mudarAba('painel', this)">Painel (Dashboard)</button>
+        <button class="nav-btn" data-tab="pacientes" onclick="mudarAba('pacientes', this)">Pacientes e triagem</button>
+        <button class="nav-btn" data-tab="medicos" onclick="mudarAba('medicos', this)">Médicos</button>
+        <button class="nav-btn" data-tab="fila" onclick="mudarAba('fila', this)">Fila e atendimentos</button>
+        <button class="nav-btn" data-tab="historico" onclick="mudarAba('historico', this)">Histórico e consultas</button>
+        <button class="nav-btn" data-tab="estruturas" onclick="mudarAba('estruturas', this)">Estruturas</button>
+      </nav>
+
+      <div class="sidebar-acoes">
+        <button class="btn-primario full" onclick="acaoChamar()">Chamar próximo paciente</button>
+        <button class="btn-secundario full" onclick="acaoCarregarTeste()">Cenário padrão</button>
+        <button class="btn-secundario full" onclick="acaoCasoAdverso()">Simular caso adverso</button>
+      </div>
+
+      <div class="aviso-lateral">
+        Simulação acadêmica • dados fictícios • sem finalidade assistencial
+      </div>
+    </aside>
+
+    <div class="conteudo">
+      <header class="topbar">
+        <div>
+          <h2>Sistema Inteligente de Gerenciamento de Atendimentos de Emergência</h2>
+          <span class="subtitulo">Universidade de Vassouras • Estrutura de Dados Avançados</span>
+        </div>
+        <div id="feedback" class="feedback ok">Sistema pronto para operação.</div>
+      </header>
+
+      <!-- ABA 1: PAINEL -->
+      <section id="tab-painel" class="tab-panel active">
+        <div id="cardsPainel" class="kpi-grid"></div>
+
+        <div class="grid-2">
+          <div class="card-box">
+            <div class="card-header">
+              <h3>Próximos na fila de prioridade (Min-Heap)</h3>
+              <button class="btn-primario" onclick="acaoChamar()">Chamar próximo</button>
+            </div>
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Paciente</th>
+                  <th>Chegada</th>
+                  <th>Risco</th>
+                </tr>
+              </thead>
+              <tbody id="resumoFila"></tbody>
+            </table>
+          </div>
+
+          <div class="card-box">
+            <div class="card-header">
+              <h3>Atendimentos em andamento</h3>
+            </div>
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th>Paciente</th>
+                  <th>Médico</th>
+                  <th>Início</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="resumoAtendimentos"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <h3>Médicos clínicos (visão rápida)</h3>
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Médico</th>
+                <th>Registro</th>
+                <th>Situação</th>
+                <th>Concluídas</th>
+                <th>Últ. atribuição</th>
+              </tr>
+            </thead>
+            <tbody id="resumoMedicos"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ABA 2: PACIENTES E TRIAGEM -->
+      <section id="tab-pacientes" class="tab-panel">
+        <div class="card-box">
+          <h3>Cadastro e triagem</h3>
+          <form class="form-linha" onsubmit="acaoCadastrarPaciente(event)" novalidate>
+            <div class="campo">
+              <label for="pacNome">Nome</label>
+              <input id="pacNome" type="text" placeholder="Nome completo do paciente" />
+            </div>
+            <div class="campo">
+              <label for="pacRisco">Classificação de risco</label>
+              <select id="pacRisco">
+                <option value="1">1 - Emergência</option>
+                <option value="2">2 - Muito urgente</option>
+                <option value="3" selected>3 - Urgente</option>
+                <option value="4">4 - Pouco urgente</option>
+                <option value="5">5 - Não urgente</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="pacChegada">Horário de chegada (opcional)</label>
+              <input id="pacChegada" type="datetime-local" />
+            </div>
+            <div class="campo-btn">
+              <button type="submit" class="btn-primario">Cadastrar paciente</button>
+            </div>
+          </form>
+          <p class="dica">Sem horário informado, usa-se o horário atual; informar um horário permite inserir pacientes fora de ordem cronológica.</p>
+        </div>
+
+        <div class="card-box">
+          <div class="card-header">
+            <h3>Pacientes (ordem de chegada)</h3>
+            <select id="filtroSituacao" onchange="renderizarTudo()">
+              <option value="TODOS">Todas as situações</option>
+              <option value="Aguardando">Aguardando</option>
+              <option value="Em atendimento">Em atendimento</option>
+              <option value="Concluído">Concluído</option>
+              <option value="Cancelado">Cancelado</option>
+            </select>
+          </div>
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Chegada</th>
+                <th>Risco</th>
+                <th>Situação</th>
+                <th>Médico</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaPacientes"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ABA 3: MÉDICOS -->
+      <section id="tab-medicos" class="tab-panel">
+        <div class="card-box">
+          <h3>Cadastro de médicos clínicos</h3>
+          <form class="form-linha" onsubmit="acaoCadastrarMedico(event)" novalidate>
+            <div class="campo">
+              <label for="medNome">Nome do médico</label>
+              <input id="medNome" type="text" placeholder="Ex: Dra. Helena Duarte" />
+            </div>
+            <div class="campo">
+              <label for="medRegistro">Registro profissional fictício</label>
+              <input id="medRegistro" type="text" placeholder="Ex: CRM-RJ 1042" />
+            </div>
+            <div class="campo-btn">
+              <button type="submit" class="btn-primario">Cadastrar médico</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card-box">
+          <h3>Corpo clínico e distribuição</h3>
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Registro</th>
+                <th>Situação operacional</th>
+                <th>Concluídas</th>
+                <th>Última atribuição</th>
+                <th>Disponibilidade</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaMedicos"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ABA 4: FILA E ATENDIMENTOS -->
+      <section id="tab-fila" class="tab-panel">
+        <div class="grid-2">
+          <div class="card-box">
+            <div class="card-header">
+              <h3>Fila de espera ordenada (Min-Heap)</h3>
+              <button class="btn-primario" onclick="acaoChamar()">Chamar próximo paciente</button>
+            </div>
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th>Ordem</th>
+                  <th>ID</th>
+                  <th>Paciente</th>
+                  <th>Risco</th>
+                  <th>Chegada</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaFilaPrioridade"></tbody>
+            </table>
+          </div>
+
+          <div class="card-box">
+            <div class="card-header">
+              <h3>Atendimentos simultâneos em andamento</h3>
+            </div>
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th>Paciente</th>
+                  <th>Risco</th>
+                  <th>Médico</th>
+                  <th>Início</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaAtendimentosAtivos"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 5: HISTÓRICO E CONSULTAS -->
+      <section id="tab-historico" class="tab-panel">
+        <div class="card-box">
+          <h3>Consulta rápida por ID (Tabela Hash)</h3>
+          <div class="form-linha">
+            <div class="campo">
+              <label for="buscaId">Identificador (ID)</label>
+              <input id="buscaId" type="number" placeholder="Digite o ID do paciente ou médico" />
+            </div>
+            <div class="campo-btn">
+              <button type="button" class="btn-primario" onclick="acaoBuscarId()">Buscar por ID</button>
+            </div>
+          </div>
+          <div id="resultadoBusca" class="box-busca">Informe um ID para consultar na Tabela Hash.</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-box">
+            <h3>Atendimentos concluídos</h3>
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Paciente</th>
+                  <th>Risco</th>
+                  <th>Médico</th>
+                  <th>Encerramento</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaConcluidos"></tbody>
+            </table>
+          </div>
+
+          <div class="card-box">
+            <h3>Consultas concluídas por médico</h3>
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Médico</th>
+                  <th>Registro</th>
+                  <th>Situação</th>
+                  <th>Total concluídas</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaProdutividadeMedicos"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <h3>Log de operações do sistema</h3>
+          <ul id="listaLogs" class="lista-logs"></ul>
+        </div>
+      </section>
+
+      <!-- ABA 6: ESTRUTURAS -->
+      <section id="tab-estruturas" class="tab-panel">
+        <div id="cardsEstruturas" class="kpi-grid"></div>
+
+        <div class="grid-2">
+          <div class="card-box">
+            <h3>Vetor interno do Min-Heap de Pacientes</h3>
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th>Índice</th>
+                  <th>ID</th>
+                  <th>Nome</th>
+                  <th>Risco</th>
+                  <th>Chegada</th>
+                </tr>
+              </thead>
+              <tbody id="debugHeapPacientes"></tbody>
+            </table>
+          </div>
+
+          <div class="card-box">
+            <h3>Vetor interno do Min-Heap de Médicos Disponíveis</h3>
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th>Índice</th>
+                  <th>ID</th>
+                  <th>Médico</th>
+                  <th>Concluídas</th>
+                  <th>Últ. atrib.</th>
+                </tr>
+              </thead>
+              <tbody id="debugHeapMedicos"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <footer class="rodape">
+        SIGAE WEB • Trabalho Final • Estrutura de Dados Avançados • Uso acadêmico
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL DE RECLASSIFICAÇÃO -->
+  <div id="modalReclassificar" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h3>Reclassificar risco do paciente</h3>
+      <p id="modalTextoPaciente"></p>
+      <input type="hidden" id="modalPacienteId" />
+      <div class="campo">
+        <label for="modalNovoRisco">Novo nível de risco</label>
+        <select id="modalNovoRisco">
+          <option value="1">1 - Emergência</option>
+          <option value="2">2 - Muito urgente</option>
+          <option value="3">3 - Urgente</option>
+          <option value="4">4 - Pouco urgente</option>
+          <option value="5">5 - Não urgente</option>
+        </select>
+      </div>
+      <div class="modal-acoes">
+        <button type="button" class="btn-secundario" onclick="fecharModalReclassificar()">Cancelar</button>
+        <button type="button" class="btn-primario" onclick="confirmarReclassificacao()">Salvar classificação</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="estruturas.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
